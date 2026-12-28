@@ -233,7 +233,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let all=[],view=[],shown=0,cur=-1,person='',topic='';
 const TOPICS=['策略與競爭','領導','組織與文化','創新與變革','決策與思考','激勵與人才','學習與成長','品格與人生'];
-const PAGE=36;
+const PAGE=15;
 
 function chips(){
   const c={};all.forEach(r=>c[r.person]=(c[r.person]||0)+1);
