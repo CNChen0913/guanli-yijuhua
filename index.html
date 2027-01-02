@@ -18,6 +18,16 @@ button,input,select{font:inherit}
 :focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* Google Analytics 4：只在正式網站（github.io）啟用，Claude 預覽與本機測試不記錄 */
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+window.track=function(){};
+if(/\.github\.io$/.test(location.hostname)){
+  var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id=G-8WC152ZMLY';document.head.appendChild(g);
+  gtag('js',new Date());gtag('config','G-8WC152ZMLY');
+  window.track=function(n,p){try{gtag('event',n,p)}catch(e){}};
+}
+</script>
 </head>
 <body>
 
@@ -161,6 +171,7 @@ body{display:flex;flex-direction:column}
 <style>
 .ask{background:var(--card);border-bottom:1px solid var(--line);padding:36px 0 32px}
 .ask h2{font:700 30px/1.2 "Noto Serif TC",serif;margin:0 0 6px}
+.ask .priv{color:var(--mute);font-size:12px;margin:8px 0 0}
 .ask .sub{color:var(--mute);margin:0 0 16px}
 .askf{display:flex;gap:8px;flex-wrap:wrap}
 .askf input{flex:1 1 280px;height:48px;border:1px solid var(--line);border-radius:6px;padding:0 14px;font-size:16px;background:var(--bg);color:var(--ink)}
@@ -296,7 +307,7 @@ let rec=null,bios={};
 function fd(r){if(!r.date)return '';const s=r.date.replace(/-/g,'.');return r.date>new Date().toLocaleDateString('sv')?s+'（預定）':s}
 function open(i){cur=i;const r=view[i];if(r)show(r)}
 function show(r){
-  rec=r;
+  rec=r;track('open_quote',{quote_no:String(r.n),person:r.person||''});
   $('dImg').src=r.img;$('dImg').alt='管理一句話 第 '+r.n+' 則';
   $('dNo').textContent='No. '+r.n+'　'+fd(r)+'　'+r.topic+(r.note?'　'+r.note:'');
   $('dZh').textContent=r.zh;$('dEn').textContent=r.en;$('dEn').hidden=!r.en;
@@ -313,7 +324,7 @@ function show(r){
 }
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)open(+b.dataset.i)});
 $('more').onclick=more;
-$('q').addEventListener('input',()=>{if(person){person=''}filter()});$('sort').addEventListener('change',filter);
+let qt;$('q').addEventListener('input',()=>{if(person){person=''}filter();clearTimeout(qt);const v=$('q').value.trim();if(v.length>=2)qt=setTimeout(()=>track('search',{search_term:v.slice(0,100)}),1500)});$('sort').addEventListener('change',filter);
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTopic(b.dataset.t)});
 $('ap').addEventListener('click',e=>{if(e.target.id==='apx')setPerson('')});
 $('prev').onclick=()=>open((cur-1+view.length)%view.length);
@@ -335,6 +346,7 @@ function render(alts){const sc=cur2,pick=pool2.slice(at,at+4);
    `<div class="foot"><small>以上為大師原文，點選可看出處與作者簡介；請依自身情境判斷。</small>${pool2.length>4?'<button class="more2" id="again">換一批 ↻</button>':''}</div>`;}
 function ask(text){const b=big(text);if(!b.size)return;
   const sc=SC.list.map(x=>{const hay=x.t+x.d+' '+x.k;let s=0;b.forEach(g=>{if(hay.includes(g))s+=1});x.k.split(' ').forEach(w=>{if(w&&text.includes(w))s+=3});if(text.includes(x.t))s+=5;return[s,x]}).filter(a=>a[0]>0).sort((a,b)=>b[0]-a[0]);
+  track('ask_master',{search_term:text.slice(0,100),scenario:sc.length?sc[0][1].t:'（未對到）'});
   if(sc.length){cat=sc[0][1].c;answer(sc[0][1],sc.slice(1,4).filter(a=>a[0]>=sc[0][0]*.5).map(a=>a[1]));}
   else{const hits=all.map(r=>{let s=0;b.forEach(g=>{if(r.zh.includes(g))s++});return[s,r]}).filter(a=>a[0]>1).sort((a,b)=>b[0]-a[0]).slice(0,8).map(a=>a[1]);
     cur2={id:0,t:'和你的問題相關的語錄',d:'沒有找到完全符合的情境，以下是文字最接近的幾則；也可以換個說法再問一次。',q:hits.map(r=>r.n)};scList();pool2=hits;at=0;
